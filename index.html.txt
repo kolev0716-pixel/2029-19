@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DualPay Calculator</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        /* Дефинираме основните шрифтове според заданието */
+        body { 
+            font-family: 'Montserrat', sans-serif; 
+            background-color: #0f172a; /* Среднощно синьо */
+            overflow: hidden;
+            height: 100vh;
+        }
+        h1, .logo-font { font-family: 'Comfortaa', cursive; }
+
+        /* Динамичен фон с анимация на символите */
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; width: 200%; height: 200%;
+            background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            animation: float 20s linear infinite;
+        }
+        @keyframes float {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            100% { transform: translate(-50px, -50px) rotate(2deg); }
+        }
+
+        /* Стъклен ефект (glassmorphism) */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div class="bg-grid opacity-20 text-[10px] text-white flex flex-wrap gap-10 p-5">
+        <script>for(let i=0; i<100; i++) document.write('<span>€ лв</span>');</script>
+    </div>
+
+    <main class="glass-card w-full max-w-md p-8 rounded-[2rem] shadow-2xl text-white relative">
+        
+        <div class="text-center mb-8">
+            <div class="inline-block p-4 rounded-2xl bg-teal-400 text-slate-900 mb-3 shadow-lg shadow-teal-400/20">
+                <span class="text-2xl font-bold logo-font">€ ⇄ лв</span>
+            </div>
+            <h1 class="text-2xl font-bold tracking-tight">DualPay Calculator</h1>
+        </div>
+
+        <div class="space-y-5">
+            <div>
+                <label class="block text-xs text-slate-400 mb-1 ml-1 uppercase tracking-widest">Дължима сума</label>
+                <div class="flex gap-2">
+                    <input type="number" id="totalDue" placeholder="0.00" 
+                           class="w-full bg-slate-800/50 border border-slate-700 p-4 rounded-xl focus:border-teal-400 outline-none transition-all text-xl font-semibold">
+                    <select id="dueCurrency" class="bg-slate-800 border border-slate-700 p-4 rounded-xl font-bold text-teal-400">
+                        <option value="BGN">лв</option>
+                        <option value="EUR">€</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 ml-1 uppercase tracking-widest">Платено в лв</label>
+                    <input type="number" id="paidBGN" placeholder="0.00" 
+                           class="w-full bg-slate-800/50 border border-slate-700 p-4 rounded-xl focus:border-teal-400 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1 ml-1 uppercase tracking-widest">Платено в €</label>
+                    <input type="number" id="paidEUR" placeholder="0.00" 
+                           class="w-full bg-slate-800/50 border border-slate-700 p-4 rounded-xl focus:border-teal-400 outline-none transition-all">
+                </div>
+            </div>
+        </div>
+
+        <div id="resultBox" class="mt-8 p-6 rounded-2xl bg-teal-400 text-slate-900 opacity-0 transform translate-y-4 transition-all duration-500">
+            <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-bold uppercase opacity-70">Ресто за връщане:</span>
+                <span class="text-[10px] bg-black/10 px-2 py-0.5 rounded font-bold">ПРИОРИТЕТ ЕВРО</span>
+            </div>
+            <div id="changeDisplay" class="text-4xl font-bold logo-font">0.00 €</div>
+            <div id="secondaryDisplay" class="text-sm font-medium opacity-80 mt-1">еквивалент: 0.00 лв</div>
+        </div>
+
+        <div id="errorBox" class="mt-4 p-3 bg-red-500/20 border border-red-500/50 text-red-200 text-sm rounded-xl hidden text-center">
+            Сумата е недостатъчна!
+        </div>
+
+        <footer class="mt-8 pt-6 border-t border-slate-800 text-center text-slate-500 text-[10px]">
+            <p class="font-bold">КУРС: 1 EUR = 1.95583 BGN</p>
+            <p class="mt-1 uppercase">© [Николай]</p>
+        </footer>
+    </main>
+
+    <script>
+        const RATE = 1.95583;
+
+        const totalInput = document.getElementById('totalDue');
+        const currSelect = document.getElementById('dueCurrency');
+        const bgnInput = document.getElementById('paidBGN');
+        const eurInput = document.getElementById('paidEUR');
+        const resultBox = document.getElementById('resultBox');
+        const display = document.getElementById('changeDisplay');
+        const secDisplay = document.getElementById('secondaryDisplay');
+        const errorBox = document.getElementById('errorBox');
+
+        function calculate() {
+            const due = parseFloat(totalInput.value) || 0;
+            const paidBgn = parseFloat(bgnInput.value) || 0;
+            const paidEur = parseFloat(eurInput.value) || 0;
+
+            const dueInBgn = currSelect.value === 'EUR' ? due * RATE : due;
+            const totalPaidInBgn = paidBgn + (paidEur * RATE);
+            const changeInBgn = totalPaidInBgn - dueInBgn;
+
+            if (due > 0) {
+                if (changeInBgn >= -0.01) {
+                    errorBox.classList.add('hidden');
+                    resultBox.classList.remove('opacity-0', 'translate-y-4');
+                    
+                    const changeInEur = changeInBgn / RATE;
+                    display.innerText = changeInEur.toFixed(2) + ' €';
+                    secDisplay.innerText = 'еквивалент: ' + changeInBgn.toFixed(2) + ' лв';
+                } else {
+                    errorBox.classList.remove('hidden');
+                    resultBox.classList.add('opacity-0', 'translate-y-4');
+                }
+            } else {
+                resultBox.classList.add('opacity-0', 'translate-y-4');
+                errorBox.classList.add('hidden');
+            }
+        }
+
+        [totalInput, bgnInput, eurInput, currSelect].forEach(el => {
+            el.addEventListener('input', calculate);
+        });
+
+        // PWA - Service Worker & Manifest (Dynamic)
+        const swCode = `
+            const cacheName = 'dualpay-v1';
+            self.addEventListener('install', e => e.waitUntil(caches.open(cacheName).then(c => c.add(location.href))));
+            self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+        `;
+        const blob = new Blob([swCode], {type: 'text/javascript'});
+        const swUrl = URL.createObjectURL(blob);
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register(swUrl);
+
+        const manifest = {
+            name: "DualPay Calculator",
+            short_name: "DualPay",
+            start_url: ".",
+            display: "standalone",
+            background_color: "#0f172a",
+            theme_color: "#2dd4bf",
+            icons: [{ src: "https://cdn-icons-png.flaticon.com/512/2454/2454282.png", sizes: "512x512", type: "image/png" }]
+        };
+        const manifestTag = document.createElement('link');
+        manifestTag.rel = 'manifest';
+        manifestTag.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type: 'application/json'}));
+        document.head.appendChild(manifestTag);
+    </script>
+</body>
+</html>
+
